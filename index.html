@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-2fj6bOrJQh9/GppGMZziHTp7nfet0Ry4horW1B7/ztk=&#x27; &#x27;sha256-FLJNqy4hPMzLHF+CqkjhivhI1ufft6wbIewuB6Bllkk=&#x27; &#x27;sha256-UGkgjbdUB3K0iUxsGMOIB01u+EUL/CzbcYRXiCZ/bw8=&#x27; &#x27;sha256-eiVMsqWEtgzOA2qooKK20POaRqZwwBXxBnaPXlh72yg=&#x27; &#x27;sha256-rVG7P/BYRsPMCh4bv0IaeYvRtf32sJg7c0x4szQgX1M=&#x27; &#x27;sha256-vOYWR4f6ZwXYq/9pNtQsGwyv9eiDaRhNTPczbu1OTeA=&#x27; &#x27;sha256-xE2ipjx9MIUTWWQrecjPJMuq9RWq1NgSaH9WEHcnTVE=&#x27; https://accounts.google.com/gsi/client; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27; https://accounts.google.com/gsi/style; img-src &#x27;self&#x27; data: blob:; font-src &#x27;self&#x27; data:; media-src &#x27;self&#x27; data: blob:; connect-src &#x27;self&#x27; https://accounts.google.com https://www.googleapis.com https://oauth2.googleapis.com; frame-src data: https://accounts.google.com; worker-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-2fj6bOrJQh9/GppGMZziHTp7nfet0Ry4horW1B7/ztk=&#x27; &#x27;sha256-eiVMsqWEtgzOA2qooKK20POaRqZwwBXxBnaPXlh72yg=&#x27; &#x27;sha256-rVG7P/BYRsPMCh4bv0IaeYvRtf32sJg7c0x4szQgX1M=&#x27; &#x27;sha256-rnS1xwyWLKV9gljzP1QtRiBOlg6aDwEyRqKEvtSLWwk=&#x27; &#x27;sha256-vOYWR4f6ZwXYq/9pNtQsGwyv9eiDaRhNTPczbu1OTeA=&#x27; &#x27;sha256-vVat6xcNVScftQmpOPJGRv6eqcbIzQVeyE23T8mVdwQ=&#x27; &#x27;sha256-xE2ipjx9MIUTWWQrecjPJMuq9RWq1NgSaH9WEHcnTVE=&#x27; https://accounts.google.com/gsi/client; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27; https://accounts.google.com/gsi/style; img-src &#x27;self&#x27; data: blob:; font-src &#x27;self&#x27; data:; media-src &#x27;self&#x27; data: blob:; connect-src &#x27;self&#x27; https://accounts.google.com https://www.googleapis.com https://oauth2.googleapis.com; frame-src data: https://accounts.google.com; worker-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
 <meta name="author" content="فرشاد شهرت">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حساب‌داری آتلیه</title>
@@ -2355,7 +2355,7 @@ function invoicePrevBalanceFinal(inv, getBalance){
 function newInvoiceFromDraft(){
   invOpenStep = 0;
   invDraft = blankInvoice();
-  invActiveWorkspace = null;
+  invActiveWorkspace = 'photo';
   editingInvId = null;
   invTab = 'edit';
 }
@@ -2456,6 +2456,7 @@ function snapshotInvoiceCosts(inv){
   return inv;
 }
 function saveInvoiceDraft(targetStatus){
+  try{ docAutoActivity(invDraft); }catch(_){}
   if(!invDraft.customerName.trim() && invDraft.lines.every(l=>!invLineName(l))){
     alert('حداقل نام مشتری یا یک ردیف کالا را وارد کنید'); return false;
   }
@@ -2527,6 +2528,7 @@ function syncShootBooking(inv, shoot){
   }
   else {
     b = { ...blankBooking(), id: ctUid(), title: inv.customerName || 'آفیش', invoiceId: inv.id, customerName: inv.customerName||'', ...data, status: computeInvoiceTotals(inv).paid>0 ? 'deposit' : 'tentative' };
+    try{ bkNormalize(b); b.customerAddress = b.customerAddress || inv.customerAddress || ''; if(!b.placeNote) b.placeNote = b.customerAddress; bkSmartFill(b, bkInvoiceText(inv)); }catch(_){ }
     bookings.push(b); inv.shootBookingId = b.id;
   }
   saveJSON(STORE_KEYS.bookings, bookings);
@@ -3597,6 +3599,7 @@ function bindBookingsEvents(){
     bkDraft.invoiceId = e.target.value;
     const inv = invoices.find(i=>i.id===e.target.value);
     if(inv && !bkDraft.customerName.trim()){ bkDraft.customerName = inv.customerName || ''; }
+    if(inv && !String(bkDraft.customerAddress||'').trim()){ const _cu = customers.find(x=>x.id===inv.customerId) || docCustomerByName(inv.customerName); bkDraft.customerAddress = inv.customerAddress || (_cu && _cu.address) || ''; }
     render();
   });
   bindJalaliDateInput('bkDate', iso=>{ bkDraft.date = iso; updateBkConflictHint(); });
@@ -3640,6 +3643,7 @@ function bindBookingsEvents(){
     } else {
       bookings.push({...bkDraft, id: Date.now().toString()+Math.random().toString(36).slice(2,5)});
     }
+    try{ if(bkDraft.customerName && String(bkDraft.customerAddress||'').trim()) docSyncCustomer({ name:bkDraft.customerName, address:bkDraft.customerAddress }); }catch(_){}
     saveBookings(); bkLeaveForm();
   });
   document.getElementById('bkDeleteBtn')?.addEventListener('click', ()=>{
@@ -4017,7 +4021,7 @@ function previewContract(ct){
 }
 function ctFillFromInvoice(ct, inv){
   ct.invoiceId = inv.id;
-  ct.customerName = inv.customerName || ct.customerName; ct.customerPhone = inv.customerPhone || ct.customerPhone; ct.customerAddress = inv.customerAddress || ct.customerAddress;
+  ct.customerName = inv.customerName || ct.customerName; ct.customerPhone = inv.customerPhone || ct.customerPhone; ct.customerAddress = inv.customerAddress || ((customers.find(x=>x.id===inv.customerId)||docCustomerByName(inv.customerName)||{}).address) || ct.customerAddress;
   ct.date = inv.date || ct.date;
   ct.lines = (inv.lines||[]).filter(l=>invLineName(l) || invLineUnitPrice(l)).map(l=>({ id: ctUid(), productId: l.productId||'', desc: invLineName(l), qty: String(l.qty||'1'),
     price: String(Math.round(invLineUnitPrice(l)||0)), cost: (l.productId ? '' : String(invLineUnitCost(l)||'')) }));
@@ -4060,7 +4064,7 @@ function renderContractOperations(){
   if(!c){ctView='list';ctOperationId=null;return renderContractsTab();}
   const t=contractTotals(c), inv=invoices.find(x=>x.id===c.invoiceId||x.contractId===c.id);
   const booking=bookings.find(b=>b.invoiceId===(inv?.id||c.invoiceId));
-  return `<button type="button" class="btn btn-outline" id="ctOpsBack" style="width:100%;margin-bottom:12px">← بازگشت به قراردادها</button><div class="card"><div class="card-title"><span>عملیات قرارداد ثبت‌شده</span><span class="badge-activity">${escapeAttr(CT_STATUS[c.status]||'ثبت‌شده')}</span></div><div class="card-sub">قرارداد #${invNumStr(c.number)} · ${escapeAttr(c.customerName||'بدون نام')} · ${jalaliStr(c.date)}</div><div class="r-row"><span>مبلغ کل قرارداد</span><b>${fmt(t.grand)} تومان</b></div><div class="grid2" style="margin-top:12px;gap:8px"><button class="btn btn-outline" id="ctOpsPreview">پیش‌نمایش</button><button class="btn btn-black" id="ctOpsJpg">خروجی تصویر JPG</button><button class="btn btn-outline" id="ctOpsPrint">چاپ</button><button class="btn btn-outline" id="ctOpsShare">اشتراک‌گذاری</button><button class="btn btn-outline" id="ctOpsEdit">ویرایش قرارداد</button><button class="btn btn-outline" id="ctOpsInvoice">${inv?'ویرایش فاکتور مرتبط':'ساخت فاکتور از قرارداد'}</button><button class="btn btn-outline" id="ctOpsBooking">${booking?'مشاهده آفیش':'ثبت آفیش از قرارداد'}</button></div></div>`;
+  return `<button type="button" class="btn btn-outline" id="ctOpsBack" style="width:100%;margin-bottom:12px">← بازگشت به قراردادها</button><div class="card"><div class="card-title"><span>عملیات قرارداد ثبت‌شده</span><span class="badge-activity">${escapeAttr(CT_STATUS[c.status]||'ثبت‌شده')}</span></div><div class="card-sub">قرارداد #${invNumStr(c.number)} · ${escapeAttr(c.customerName||'بدون نام')} · ${jalaliStr(c.date)}</div>${c.createdBy?`<div class="r-row"><span>ثبت داخلی</span><span>${escapeAttr(c.createdBy.name||'')} · ${jalaliStr(String(c.createdBy.at||'').slice(0,10))}</span></div>`:''}<div class="r-row"><span>مبلغ کل قرارداد</span><b>${fmt(t.grand)} تومان</b></div><div class="grid2" style="margin-top:12px;gap:8px"><button class="btn btn-outline" id="ctOpsPreview">پیش‌نمایش</button><button class="btn btn-black" id="ctOpsJpg">خروجی تصویر JPG</button><button class="btn btn-outline" id="ctOpsPrint">چاپ</button><button class="btn btn-outline" id="ctOpsShare">اشتراک‌گذاری</button><button class="btn btn-outline" id="ctOpsEdit">ویرایش قرارداد</button><button class="btn btn-outline" id="ctOpsInvoice">${inv?'ویرایش فاکتور مرتبط':'ساخت فاکتور از قرارداد'}</button><button class="btn btn-outline" id="ctOpsBooking">${booking?'مشاهده آفیش':'ثبت آفیش از قرارداد'}</button></div></div>`;
 }
 function bindContractOperationsEvents(){
   const c=contracts.find(x=>x.id===ctOperationId); if(!c)return;
@@ -4201,6 +4205,7 @@ function syncContractOperationalData(ct){
 function saveContractDraft(){
   const c = ctDraft;
   if(!c.customerName.trim() && !c.title.trim()){ alert('حداقل نام مشتری یا عنوان پروژه را وارد کن'); return false; }
+  try{ c.customerId = docSyncCustomer({ customerId:c.customerId, name:c.customerName, phone:c.customerPhone, address:c.customerAddress }); if(!c.createdBy) c.createdBy = docUserStamp(); c.lastEditedBy = docUserStamp(); }catch(_){}
   if(ctEditingId){ const i = contracts.findIndex(x=>x.id===ctEditingId); if(i>=0) contracts[i] = { ...c, id: ctEditingId, number: contracts[i].number }; }
   else { const rec = { ...c, id: ctUid(), number: nextContractNumber() }; contracts.unshift(rec); ctEditingId = rec.id; ctDraft = ctClone(rec); }
   const saved = contracts.find(x=>x.id===ctEditingId);
@@ -4226,7 +4231,7 @@ function bindContractsEvents(){
   const num = v => toLatinDigits(v);
   document.getElementById('ctBackBtn')?.addEventListener('click', ()=>{ if(!confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند و از فرم قرارداد خارج شوی؟')) return; ctView='list'; ctDraft=null; ctEditingId=null; ctOpenStep=0; if(projectHubReturnContext){tab='invoice';projectHubReturnContext=false;navBackStack=[];} render(); });
   document.getElementById('ctInvFill')?.addEventListener('click', ()=>{ const inv = invoices.find(i=>i.id===document.getElementById('ctInvPick').value); if(!inv){ alert('اول یک فاکتور انتخاب کن'); return; } ctFillFromInvoice(c, inv); render(); });
-  document.getElementById('ctCustPick')?.addEventListener('change', e=>{ const x = customers.find(q=>q.id===e.target.value); if(x){ c.customerName = x.name||''; c.customerPhone = x.phone||''; render(); } });
+  document.getElementById('ctCustPick')?.addEventListener('change', e=>{ const x = customers.find(q=>q.id===e.target.value); if(x){ c.customerName = x.name||''; c.customerPhone = x.phone||''; c.customerAddress = x.address || c.customerAddress || ''; c.customerId = x.id; render(); } });
   [['ctCustName','customerName'],['ctCustPhone','customerPhone'],['ctCustNid','customerNationalId'],['ctCustAddr','customerAddress'],['ctTitle','title'],['ctPlace','place'],['ctExtra','extraNote']]
     .forEach(([id,k])=> document.getElementById(id)?.addEventListener('input', e=>{ c[k] = e.target.value; }));
   document.getElementById('ctBankPick')?.addEventListener('change', e=>{ c.bankAccountId = e.target.value; });
@@ -5398,12 +5403,9 @@ function renderInvoiceEditTab(){
       </div>
     </div>
     <h2 class="sec">اقلام فاکتور</h2>
-    <div class="mode-toggle" style="margin-bottom:8px">
-      ${WORKSPACES.map(w=>`<button class="btn ${invActiveWorkspace===w.key?'btn-black':'btn-outline'} invws-btn" data-ws="${w.key}" style="font-size:11px;padding:6px 4px;min-height:32px">${w.label}${invoiceWorkspaceCount(invDraft,w.key)>0?' ('+invoiceWorkspaceCount(invDraft,w.key)+')':''}</button>`).join('')}
-    </div>
-    ${!invActiveWorkspace ? `<p class="note" style="margin:0 0 8px">اول یکی از سه فضای کاری بالا رو انتخاب کن</p>` : `
-    <div id="invLinesWrap">${invDraft.lines.map((l,i)=>({l,i})).filter(x=>(x.l.activityType||invDraft.activityType||'photo')===invActiveWorkspace).map(x=>renderInvoiceLineRow(x.l,x.i)).join('') || `<p class="note" style="margin:0 0 8px">هنوز ردیفی توی این فضای کاری نیست</p>`}</div>
-    <button id="invAddLineBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف به همین فضای کاری</button>
+        ${`
+    <div id="invLinesWrap">${invDraft.lines.map((l,i)=>({l,i})).map(x=>renderInvoiceLineRow(x.l,x.i)).join('') || `<p class="note" style="margin:0 0 8px">هنوز ردیفی اضافه نشده؛ یک پکیج انتخاب کنید یا ردیف بزنید</p>`}</div>
+    <button id="invAddLineBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف</button>
     ${tariff.length ? `<select id="invAddTariff" style="margin-bottom:12px"><option value="">+ افزودن از تعرفه (ساعتی / شاتی…)</option>${tariff.map(t=>`<option value="${t.id}">${escapeAttr(tariffLabel(t))} — ${fmt(ctNum(t.price))} ت</option>`).join('')}</select>` : '<div style="margin-bottom:12px"></div>'}
     `}
 
@@ -5426,8 +5428,8 @@ function renderInvoiceEditTab(){
 
     <h2 class="sec">تخفیف</h2>
     <div class="row-flex">
-      <input inputmode="decimal" id="invDiscountPct" placeholder="تخفیف ٪" value="${escapeAttr(invDraft.discountPct)}" style="flex:1">
-      <input inputmode="decimal" id="invDiscountAmount" placeholder="تخفیف (تومان)" value="${escapeAttr(invDraft.discountAmount)}" style="flex:1">
+      <input inputmode="decimal" id="invDiscountPct" placeholder="۰" aria-label="تخفیف درصدی" value="${escapeAttr(invDraft.discountPct)}" style="flex:1">
+      <input inputmode="decimal" id="invDiscountAmount" placeholder="۰" aria-label="تخفیف به تومان" value="${escapeAttr(invDraft.discountAmount)}" style="flex:1">
     </div>
     ${invClubPanelHTML()}
     <div id="invProfitHint">${invoiceProfitHintHTML(t)}</div>
@@ -5438,7 +5440,7 @@ function renderInvoiceEditTab(){
       <span class="small">محتویات پکیج‌ها را زیر نام هر ردیف در فاکتور چاپی نشان بده</span>
     </label>
 
-    <h2 class="sec">آفیش و قرارداد این فاکتور</h2>
+    <h2 class="sec">آفیش و قرارداد این فاکتور (پس از ثبت)</h2>
     <div class="box-gray" style="margin-bottom:10px">
       <label class="small" style="display:block;margin-bottom:3px">تاریخ آفیش <span style="color:#6B7075">(با ذخیره‌ی فاکتور خودکار در تقویم ثبت یا به‌روز می‌شود)</span></label>
       ${renderJalaliDateInput('invShootDate', (invDraft.shoot||{}).date||'', 'width:100%;margin-bottom:8px')}
@@ -5448,7 +5450,7 @@ function renderInvoiceEditTab(){
     ${(()=>{
       const lk = editingInvId ? bookings.filter(b=>b.invoiceId===editingInvId).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)) : [];
       return (lk.length ? lk.map(b=>`<div class="card" style="margin-bottom:6px"><div class="card-title"><span>${escapeAttr(b.title||'آفیش')}</span><span style="font-size:11px;font-weight:700;color:${BOOKING_STATUS_COLORS[b.status]||'#6B7075'}">${BOOKING_STATUS[b.status]||''}</span></div><div class="card-sub">${bkWeekday(b.date)} ${jalaliStr(b.date)} — ${bkTimeStr(b)}</div></div>`).join('') : `<p class="note" style="margin-top:0">هنوز آفیشی برای این فاکتور ثبت نشده</p>`)
-        + `<button id="invAddBookingBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">👥 آفیش با اکیپ و تجهیزات کامل</button><button id="invMakeContractBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">📄 ساخت / ادامه قرارداد از این فاکتور</button>${editingInvId ? `<button id="invOpenProjectBtn" class="btn btn-black" style="width:100%;margin-bottom:12px">📁 پرونده کامل این پروژه</button>` : '<div style="margin-bottom:12px"></div>'}`;
+        + `<button id="invAddBookingBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">ثبت آفیش با اکیپ و تجهیزات</button><button id="invMakeContractBtn" class="btn btn-outline" style="width:100%;margin-bottom:8px">ساخت یا ادامه قرارداد این فاکتور</button>${editingInvId ? `<button id="invOpenProjectBtn" class="btn btn-black" style="width:100%;margin-bottom:12px">پرونده کامل این پروژه</button>` : '<div style="margin-bottom:12px"></div>'}`;
     })()}
 
     <h2 class="sec">تحویل فایل و آرشیو <span class="small" style="font-weight:400">(فقط داخلی)</span></h2>
@@ -5526,7 +5528,7 @@ function renderInvoiceOperations(){
     <div class="card"><div class="card-title"><span>عملیات فاکتور ثبت‌شده</span><span class="badge-activity">${escapeAttr(STATUS_LABELS[inv.status]||inv.status)}</span></div>
     <div class="card-sub">فاکتور #${invNumStr(inv.number)} · ${escapeAttr(inv.customerName||'بدون نام')} · ${jalaliStr(inv.date)}</div>
     <div class="r-row"><span>مبلغ کل</span><b>${fmt(t.grandTotal)} تومان</b></div>
-    <div class="grid2" style="margin-top:12px;gap:8px"><button class="btn btn-outline" id="invOpsPreview">پیش‌نمایش</button><button class="btn btn-black" id="invOpsJpg">خروجی تصویر JPG</button><button class="btn btn-outline" id="invOpsPrint">چاپ</button><button class="btn btn-outline" id="invOpsShare">اشتراک‌گذاری</button><button class="btn btn-outline" id="invOpsEdit">ویرایش فاکتور</button><button class="btn btn-outline" id="invOpsContract">${contract?'ویرایش قرارداد مرتبط':'ساخت قرارداد از فاکتور'}</button>${booking?'<button class="btn btn-outline" id="invOpsBooking">مشاهده آفیش</button>':''}</div></div>`;
+    <div class="grid2" style="margin-top:12px;gap:8px"><button class="btn btn-outline" id="invOpsPreview">پیش‌نمایش</button><button class="btn btn-black" id="invOpsJpg">خروجی تصویر JPG</button><button class="btn btn-outline" id="invOpsPrint">چاپ</button><button class="btn btn-outline" id="invOpsShare">اشتراک‌گذاری</button><button class="btn btn-outline" id="invOpsEdit">ویرایش فاکتور</button><button class="btn btn-outline" id="invOpsContract">${contract?'ویرایش قرارداد مرتبط':'ساخت قرارداد از فاکتور'}</button><button class="btn btn-outline" id="invOpsBooking">${booking?'مشاهده آفیش':'ثبت آفیش از فاکتور'}</button></div></div>`;
 }
 function bindInvoiceOperationsEvents(){
   const inv=invoices.find(x=>x.id===invOperationId); if(!inv) return;
@@ -5537,7 +5539,7 @@ function bindInvoiceOperationsEvents(){
   document.getElementById('invOpsShare')?.addEventListener('click',e=>shareInvoiceJPG(inv,e.currentTarget));
   document.getElementById('invOpsEdit')?.addEventListener('click',()=>{loadInvoiceForEdit(inv.id);invTab='edit';render();});
   document.getElementById('invOpsContract')?.addEventListener('click',()=>{const c=contracts.find(x=>x.id===inv.contractId||x.invoiceId===inv.id);if(c){ctDraft=ctClone(c);ctEditingId=c.id;ctView='edit';}else contractFromInvoice(inv);tab='contracts';render();});
-  document.getElementById('invOpsBooking')?.addEventListener('click',()=>{const b=bookings.find(x=>x.invoiceId===inv.id||x.id===inv.shootBookingId);if(!b)return;editingBookingId=b.id;bkDraft=ctClone(b);bkView='form';bkReturnTab='invoice';tab='bookings';render();});
+  document.getElementById('invOpsBooking')?.addEventListener('click',()=>{const b=bookings.find(x=>x.invoiceId===inv.id||x.id===inv.shootBookingId);if(!b){editingBookingId=null;bkDraft=bkFromInvoice(inv);bkView='form';bkReturnTab='invoice';navBackStack.push('invoice');tab='bookings';render();return;}editingBookingId=b.id;bkDraft=ctClone(b);bkView='form';bkReturnTab='invoice';tab='bookings';render();});
 }
 function projectHubNormalize(v){ return String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('fa'); }
 function projectHubGroups(){
@@ -5756,7 +5758,7 @@ function bindInvoiceEditEvents(){ invCollapseSections();
   document.getElementById('invCustomerSelect')?.addEventListener('change', e=>{
     const c = customers.find(x=>x.id===e.target.value);
     invDraft.customerId = e.target.value || '';
-    if(c){ invDraft.customerName = c.name; invDraft.customerPhone = c.phone||''; }
+    if(c){ invDraft.customerName = c.name; invDraft.customerPhone = c.phone||''; invDraft.customerAddress = c.address || invDraft.customerAddress || ''; }
     render();
   });
   document.getElementById('invCustomerName')?.addEventListener('input', e=>{ invDraft.customerName = e.target.value; });
@@ -5800,9 +5802,8 @@ function bindInvoiceEditEvents(){ invCollapseSections();
   document.getElementById('invAddBookingBtn')?.addEventListener('click', ()=>{
     const inv = ensureSavedInvoice(); if(!inv) return;
     const sb = inv.shootBookingId && bookings.find(b=>b.id===inv.shootBookingId);
-    bkDraft = sb ? bkNormalize(JSON.parse(JSON.stringify(sb))) : blankBooking();
+    bkDraft = sb ? bkNormalize(JSON.parse(JSON.stringify(sb))) : bkFromInvoice(inv);
     editingBookingId = sb ? sb.id : null;
-    if(!sb){ bkDraft.invoiceId = inv.id; bkDraft.customerName = inv.customerName || ''; bkDraft.title = inv.customerName || ''; }
     bkView = 'form'; bkReturnTab = 'invoice'; navBackStack.push('invoice'); tab = 'bookings'; render();
   });
   bindJalaliDateInput('invShootDate', iso=>{ invDraft.shoot.date = iso; });
@@ -5953,7 +5954,7 @@ function rerenderInvoiceEdit(){
     const unit = invLineUnitPrice(l);
     const qty = parseQty(l.qty);
     const el = document.querySelector('.line-total-'+i);
-    if(el) el.textContent = 'جمع ردیف: ' + fmt(unit*qty) + ' تومان';
+    if(el) el.textContent = fmt(unit*qty) + ' تومان';
   });
   const t = computeInvoiceTotals(invDraft);
   const prevBalFinal = invoicePrevBalanceFinal(invDraft);
@@ -9382,7 +9383,7 @@ render=function(){
   if(tab==='home'){
     document.querySelector('.bottom-tab-bar')?.classList.add('home-bar');
   }
-  document.body.classList.toggle('is-home',tab==='home'); if(tab==='home') homeBind(); if(tab==='contracts' && ctView==='edit' && ctDraft) ctGroupSteps(); if(tab==='club') clubGroup(); if(tab==='invoice' && invTab==='edit') invGroupSteps(); if((tab==='invoice'&&invTab==='edit')||(tab==='contracts'&&ctView==='edit')) tplDecorate(); pkgDecorate();
+  document.body.classList.toggle('doc-editing',(tab==='invoice'&&invTab==='edit')||(tab==='contracts'&&ctView==='edit'&&!!ctDraft)); document.body.classList.toggle('is-home',tab==='home'); if(tab==='home') homeBind(); if(tab==='contracts' && ctView==='edit' && ctDraft) ctGroupSteps(); if(tab==='club') clubGroup(); if(tab==='invoice' && invTab==='edit') invGroupSteps(); if((tab==='invoice'&&invTab==='edit')||(tab==='contracts'&&ctView==='edit')) tplDecorate(); pkgDecorate();
   if(tab==='ops') document.getElementById('opsMaintenance')?.addEventListener('click',()=>atelierOpenPanel('maint'));
   uxInjectHeader(); uxInjectBottom(); uxSectionTools();
 };
@@ -9531,7 +9532,7 @@ function homeBind(){
 
 /* ===== قرارداد مرحله‌ای، کارت خدمات، امضای تمام‌صفحه ===== */
 let ctOpenStep=0;
-function ctGroupSteps(){
+function ctGroupStepsLegacy(){
   const root=document.getElementById('tabContent'), c=ctDraft; if(!root||!c||document.getElementById('ctSteps')) return;
   const map=[['فاکتور مرتبط',0],['مشخصات مشتری',0],['پروژه',1],['خدمات و قیمت',2],['برنامه پرداخت',3],['کنترل مالی',3],['مقادیر قالب',4],['توضیحات',4],['امضای',4],['یادداشت',4]];
   const steps=[[],[],[],[],[]]; let cur=-1;
@@ -10150,7 +10151,7 @@ let _flQ=false; new MutationObserver(()=>{ if(_flQ) return; _flQ=true; requestAn
 /* ===== فاکتور مرحله‌ای ===== */
 let invOpenStep=0;
 invCollapseSections=function(){};
-function invGroupSteps(){
+function invGroupStepsLegacy(){
   const root=document.getElementById('tabContent'); if(!root||document.getElementById('invSteps')) return;
   const map=[['اقلام فاکتور',1],['مانده/بدهی',1],['تخفیف',1],['محتویات پکیج',1],['مالیات',2],['برنامه پرداخت',2],['واریزی',2],['آفیش و قرارداد',4],['تحویل فایل',-1],['هزینه‌های اجرا',3]];
   const steps=[[],[],[],[],[]]; let cur=0, stop=false, outside=[]; const ex={res:[],notes:[],save:[]};
@@ -10181,6 +10182,335 @@ function invGroupSteps(){
     wrap.querySelectorAll('.ct-progress i').forEach((p,i)=>{ p.className=done[i]?'done':(invOpenStep===i?'cur':''); });
     if(scroll&&invOpenStep>=0) els[invOpenStep].scrollIntoView({behavior:'smooth',block:'start'}); }
   upd(false);
+}
+
+/* ===== PRO LAYER — فاکتور و قرارداد در یک صفحهٔ پیوسته (بدون مرحله‌بندی) =====
+   اصول: ۱) همه‌چیز به ترتیب یک فاکتور کاغذی؛ ۲) جمع کل و دکمهٔ ثبت همیشه پایین صفحه؛
+         ۳) آفیش، قرارداد، هزینه‌ها و وضعیت پروژه فقط «بعد از ثبت» و بسته‌شده؛ ۴) زیر هر مبلغ، عدد خوانا نمایش داده می‌شود. */
+window.__docOpen = window.__docOpen || {};
+
+function docFmtHint(v){
+  const n = parseFloat(v);
+  return (isFinite(n) && n !== 0) ? fmt(n) + ' تومان' : '';
+}
+function docFold(key, title, nodes, sumText, defOpen){
+  const d = document.createElement('details'); d.className = 'doc-fold'; d.dataset.key = key;
+  d.open = (key in window.__docOpen) ? !!window.__docOpen[key] : !!defOpen;
+  d.innerHTML = '<summary><span class="doc-fold-t">' + title + '</span><span class="doc-fold-s" data-sum="' + key + '">' + (sumText || '') + '</span></summary><div class="doc-fold-b"></div>';
+  const b = d.querySelector('.doc-fold-b'); nodes.forEach(n => b.appendChild(n));
+  d.addEventListener('toggle', () => { window.__docOpen[key] = d.open; });
+  return d;
+}
+function docCard(key, title, nodes, dropFirstH2){
+  const d = document.createElement('section'); d.className = 'doc-card'; d.dataset.sec = key;
+  d.innerHTML = '<header class="doc-card-h"><h3>' + title + '</h3></header><div class="doc-card-b"></div>';
+  const b = d.querySelector('.doc-card-b');
+  nodes.forEach((n, i) => { if(dropFirstH2 && i === 0 && n.matches && n.matches('h2.sec')){ n.remove(); return; } b.appendChild(n); });
+  return d;
+}
+/* زیر هر فیلد مبلغ، عدد با جداکنندهٔ هزار نشان داده می‌شود تا کاربر هنگام تایپ همه‌چیز را زیر نظر داشته باشد */
+const DOC_NUM_LABELS = { '.ctl-qty':'تعداد', '.ctl-price':'قیمت واحد (تومان)', '.ctl-cost':'قیمت تمام‌شده (داخلی)', '#ctDiscount':'تخفیف (تومان)', '#invDiscountAmount':'تخفیف (تومان)', '#invDiscountPct':'تخفیف (٪)' };
+const DOC_NUM_SEL = '.invline-qty,.invline-customprice,.invline-customcost,.invline-linediscount,#invDiscountAmount,#invPrevBalManual,.invpay-amount,.ctl-price,.ctl-cost,#ctDiscount';
+function docWrapNum(root){
+  root.querySelectorAll('#invDiscountAmount,#invDiscountPct,#ctDiscount,.ctl-qty,.ctl-price,.ctl-cost,.invpay-amount,#invPrevBalManual').forEach(inp => {
+    if(inp.closest('.num-wrap') || inp.closest('label')) return;
+    const w = document.createElement('div'); w.className = 'num-wrap';
+    const fl = inp.style.flex || (inp.style.width ? '' : '1'); if(fl) w.style.flex = fl; if(inp.style.width && !fl) w.style.width = inp.style.width;
+    inp.parentNode.insertBefore(w, inp);
+    let lab = ''; for(const k in DOC_NUM_LABELS){ if(inp.matches(k)){ lab = DOC_NUM_LABELS[k]; break; } }
+    if(lab){ const s = document.createElement('span'); s.className = 'num-lab'; s.textContent = lab; w.appendChild(s); }
+    inp.style.flex = ''; inp.style.width = '100%'; w.appendChild(inp);
+    if(!inp.matches('#invDiscountPct,.ctl-qty')){ const h = document.createElement('small'); h.className = 'num-hint'; h.textContent = docFmtHint(inp.value); w.appendChild(h); }
+  });
+  root.querySelectorAll('.li-f').forEach(l => { const inp = l.querySelector('input'); const h = l.querySelector('.num-hint'); if(inp && h) h.textContent = docFmtHint(inp.value); });
+}
+function docBindLive(root){
+  if(root.__docLive) return; root.__docLive = true;
+  const tick = () => setTimeout(() => {
+    if(document.getElementById('invDocBar')) invDocRefresh();
+    if(document.getElementById('ctDocBar')) ctDocRefresh();
+  }, 0);
+  root.addEventListener('input', e => {
+    const el = e.target;
+    if(el && el.matches && el.matches(DOC_NUM_SEL)){
+      const box = el.closest('.li-f, .num-wrap'); const h = box && box.querySelector('.num-hint');
+      if(h) h.textContent = docFmtHint(el.value);
+    }
+    tick();
+  });
+  root.addEventListener('change', e => {
+    const t = e.target;
+    if(t && (t.id === 'invCustomerName' || t.id === 'ctCustName')){
+      const cu = docCustomerByName(t.value); if(cu){
+        const setv = (id, v) => { const el = document.getElementById(id); if(el && !el.value && v){ el.value = v; return true; } return false; };
+        if(t.id === 'invCustomerName' && invDraft){
+          if(setv('invCustomerAddress', cu.address)) invDraft.customerAddress = cu.address;
+          if(setv('invCustomerPhone', cu.phone)) invDraft.customerPhone = cu.phone;
+          if(!invDraft.customerId) invDraft.customerId = cu.id;
+          if(cu.address){ window.__docOpen.custMore = true; const dd = document.querySelector('.doc-sub'); if(dd) dd.open = true; }
+        } else if(t.id === 'ctCustName' && ctDraft){
+          if(setv('ctCustAddr', cu.address)) ctDraft.customerAddress = cu.address;
+          if(setv('ctCustPhone', cu.phone)) ctDraft.customerPhone = cu.phone;
+        }
+      }
+    }
+    tick();
+  });
+}
+
+/* ---------- ردیف فاکتور: عنوان‌دار، خوانا، با جمع ردیف ---------- */
+function renderInvoiceLineRow(line, idx){
+  const options = '<option value="">— خدمت دلخواه —</option>' + products.map(p => '<option value="' + p.id + '" ' + (p.id === line.productId ? 'selected' : '') + '>' + escapeAttr(p.name) + '</option>').join('');
+  const unit = invLineUnitPrice(line), qty = parseFloat(line.qty) || 0, base = invLineBasePrice(line), custom = !line.productId;
+  return '<div class="li" data-line="' + idx + '">'
+    + '<div class="inv-line li-top"><select class="invline-product" data-idx="' + idx + '" aria-label="خدمت یا پکیج">' + options + '</select>'
+    + '<button type="button" class="btn-icon invline-remove" data-idx="' + idx + '" aria-label="حذف ردیف">×</button></div>'
+    + (custom ? '<input class="invline-customname lt li-name" data-idx="' + idx + '" placeholder="شرح کالا / خدمت" value="' + escapeAttr(line.customName) + '">' : '')
+    + '<div class="li-grid">'
+    + '<label class="li-f"><span>تعداد</span><input inputmode="decimal" class="invline-qty qty" data-idx="' + idx + '" value="' + escapeAttr(line.qty) + '" placeholder="۱"></label>'
+    + '<label class="li-f"><span>فی (تومان)</span>' + (custom
+        ? '<input inputmode="decimal" class="invline-customprice" data-idx="' + idx + '" value="' + escapeAttr(line.customPrice) + '" placeholder="۰"><small class="num-hint"></small>'
+        : '<div class="li-ro">' + fmt(base) + '</div>') + '</label>'
+    + '<label class="li-f"><span>تخفیف هر واحد</span><input inputmode="decimal" class="invline-linediscount" data-idx="' + idx + '" value="' + escapeAttr(line.lineDiscount) + '" placeholder="۰"><small class="num-hint"></small></label>'
+    + '<div class="li-f li-sum"><span>جمع ردیف</span><b class="line-total-' + idx + '">' + fmt(unit * qty) + ' تومان</b></div>'
+    + '</div>'
+    + (custom ? '<label class="li-f li-cost"><span>قیمت تمام‌شده این ردیف <em>(داخلی، اختیاری)</em></span><input inputmode="decimal" class="invline-customcost" data-idx="' + idx + '" value="' + escapeAttr(line.customCost) + '" placeholder="۰"><small class="num-hint"></small></label>' : '')
+    + '</div>';
+}
+
+/* ---------- نوار پایین ثابت: جمع‌ها + دکمهٔ ثبت ---------- */
+function docKV(l, v, c){ return '<div class="doc-kv ' + (c || '') + '"><span>' + l + '</span><b>' + v + '</b></div>'; }
+function invDocRefresh(){
+  const bar = document.getElementById('invDocBar'); if(!bar || !invDraft) return;
+  const t = computeInvoiceTotals(invDraft), prev = invoicePrevBalanceFinal(invDraft), rem = (t.grandTotal + prev) - t.paid;
+  bar.querySelector('.doc-bar-sum').innerHTML = docKV('جمع فاکتور', fmt(t.grandTotal) + ' ت') + docKV('پرداخت‌شده', fmt(t.paid) + ' ت') + docKV(rem < 0 ? 'بستانکار' : 'مانده', fmt(Math.abs(rem)) + ' ت', rem > 0 ? 'due' : (rem < 0 ? 'cr' : 'ok'));
+  const s = document.querySelector('[data-sum="adj"]');
+  if(s){
+    const parts = [];
+    if(t.discount > 0) parts.push('تخفیف ' + fmt(t.discount));
+    if(invDraft.vatEnabled) parts.push('مالیات ' + toPersianDigits(t.vatRate) + '٪');
+    if(prev) parts.push('مانده قبلی ' + fmt(Math.abs(prev)));
+    s.textContent = parts.join(' · ') || 'ندارد';
+  }
+}
+function ctDocRefresh(){
+  const bar = document.getElementById('ctDocBar'), c = (typeof ctDraft !== 'undefined') ? ctDraft : null; if(!bar || !c) return;
+  const t = contractTotals(c), sum = (c.plan || []).reduce((a, r) => a + (parseFloat(r.percent) || 0), 0);
+  const planBad = (c.plan || []).length && Math.abs(sum - 100) > 0.001;
+  bar.querySelector('.doc-bar-sum').innerHTML = docKV('مبلغ کل قرارداد', fmt(t.grand) + ' ت') + (planBad ? docKV('جمع درصدها', toPersianDigits(sum) + '٪ (باید ۱۰۰ باشد)', 'due') : ((c.plan || []).length ? docKV('برنامه پرداخت', toPersianDigits((c.plan || []).length) + ' مرحله', 'ok') : ''));
+  document.querySelectorAll('#ctLines [data-ctline]').forEach(card => {
+    const i = +card.dataset.ctline, l = c.lines[i]; if(!l) return;
+    const el = card.querySelector('.ct-line-sum'); if(el) el.textContent = fmt((ctNum(l.qty) || 0) * (ctNum(l.price) || 0)) + ' تومان';
+  });
+}
+
+/* ---------- فاکتور ---------- */
+function invGroupSteps(){
+  const root = document.getElementById('tabContent'); if(!root || document.getElementById('invDoc')) return;
+  const S = { head:[], cust:[], items:[], adj:[], pay:[], sum:[], post:[] }, save = [], tail = [];
+  const rules = [['اقلام فاکتور','items'],['مانده/بدهی','adj'],['تخفیف','adj'],['محتویات پکیج','adj'],['مالیات','adj'],['برنامه پرداخت','pay'],['واریزی','pay'],['آفیش و قرارداد','post'],['تحویل فایل',null],['هزینه\u200cهای اجرا','post']];
+  let cur = 'head', seen = false, stop = false;
+  [...root.children].forEach(k => {
+    if(k.id === 'invBackBtn') return;
+    if(stop){ tail.push(k); return; }
+    if(k.matches('h2.sec')){
+      const t = k.textContent.trim(), m = rules.find(x => t.startsWith(x[0])); seen = true; if(m) cur = m[1];
+      if(cur === null){ k.remove(); return; } S[cur].push(k); return;
+    }
+    if(!seen){ (k.classList.contains('box-gray') ? S.cust : S.head).push(k); return; }
+    if(k.classList.contains('results')){ S.sum.unshift(k); return; }
+    if(k.id === 'invNotes' || k.id === 'invBankPickWrap'){ S.sum.push(k); return; }
+    if(k.querySelector && k.querySelector('#invProjectStatus')){ S.post.push(k); return; }
+    if(k.querySelector && k.querySelector('#invSaveDraftBtn')){ save.push(k); stop = true; return; }
+    if(cur === null){ k.remove(); return; }
+    S[cur].push(k);
+  });
+  if(!S.head.length || !save.length) return;
+  tail.forEach(k => { if(k.id === 'invCancelEditBtn') k.remove(); });
+
+  /* مشتری: فیلدهای ثانویه (آدرس، اعتبار) زیر «اطلاعات بیشتر» */
+  const box = S.cust[0];
+  if(box){
+    const kids = [...box.children], more = [];
+    kids.forEach(x => { if(x.querySelector && x.querySelector('#invCustomerAddress')) more.push(x); });
+    const last = kids[kids.length - 1]; if(last && last.classList.contains('row-flex') && !more.includes(last)) more.push(last);
+    if(more.length){
+      const dd = document.createElement('details'); dd.className = 'doc-sub'; dd.open = !!window.__docOpen.custMore || !!(invDraft && invDraft.customerAddress);
+      dd.innerHTML = '<summary>آدرس و مدت اعتبار فاکتور</summary><div class="doc-sub-b"></div>';
+      more.forEach(x => dd.querySelector('.doc-sub-b').appendChild(x)); box.appendChild(dd);
+      dd.addEventListener('toggle', () => { window.__docOpen.custMore = dd.open; });
+    }
+  }
+
+  const wrap = document.createElement('div'); wrap.id = 'invDoc'; wrap.className = 'doc';
+  root.insertBefore(wrap, S.head[0]);
+  wrap.appendChild(docCard('head', 'شماره و نوع سند', S.head));
+  if(S.cust.length) wrap.appendChild(docCard('cust', 'مشتری', S.cust));
+  wrap.appendChild(docCard('items', 'اقلام فاکتور', S.items, true));
+  const t0 = computeInvoiceTotals(invDraft), p0 = invoicePrevBalanceFinal(invDraft);
+  const adjHas = t0.discount > 0 || invDraft.vatEnabled || p0 !== 0;
+  wrap.appendChild(docFold('adj', 'تخفیف، مالیات و مانده قبلی', S.adj, '', adjHas));
+  wrap.appendChild(docCard('pay', 'پرداخت‌ها', S.pay, false));
+  wrap.appendChild(docCard('sum', 'جمع‌بندی', S.sum));
+
+  const bar = document.createElement('div'); bar.id = 'invDocBar'; bar.className = 'doc-bar';
+  bar.innerHTML = '<div class="doc-bar-sum" aria-live="polite"></div><div class="doc-bar-act"></div>';
+  save.forEach(x => bar.querySelector('.doc-bar-act').appendChild(x));
+  wrap.appendChild(bar);
+
+  const post = docFold('post', 'مرحلهٔ آخر، پس از ثبت فاکتور: آفیش، قرارداد، هزینه‌ها و وضعیت پروژه', S.post, 'اختیاری', false);
+  post.id = 'invDocPost'; post.classList.add('doc-post');
+  wrap.insertAdjacentElement('afterend', post);
+
+  docWrapNum(root); docBindLive(root); invDocRefresh();
+}
+
+/* ---------- قرارداد ---------- */
+function ctGroupSteps(){
+  const root = document.getElementById('tabContent'), c = ctDraft; if(!root || !c || document.getElementById('ctDoc')) return;
+  const S = { link:[], cust:[], event:[], items:[], pay:[], extra:[], check:[], sign:[], note:[] }, save = [];
+  const rules = [['فاکتور مرتبط','link'],['مشخصات مشتری','cust'],['پروژه','event'],['خدمات و قیمت','items'],['برنامه پرداخت','pay'],['کنترل مالی','check'],['مقادیر قالب','extra'],['توضیحات','extra'],['امضای','sign'],['یادداشت','note']];
+  let cur = null;
+  [...root.children].forEach(k => {
+    if(k.id === 'ctBackBtn') return;
+    if(k.matches('h2.sec')){ const t = k.textContent.trim(), m = rules.find(x => t.startsWith(x[0])); if(m) cur = m[1]; if(cur) S[cur].push(k); return; }
+    if(k.id === 'ctSave'){ save.push(k); return; }
+    if(k.id === 'ctBankPickWrap'){ S.pay.push(k); return; }
+    if(cur) S[cur].push(k);
+  });
+  if(!S.cust.length || !save.length) return;
+  const wrap = document.createElement('div'); wrap.id = 'ctDoc'; wrap.className = 'doc';
+  const first = [...S.link, ...S.cust][0]; root.insertBefore(wrap, first);
+  if(S.link.length) wrap.appendChild(docFold('ctlink', 'پر کردن خودکار از یک فاکتور (اختیاری)', S.link, '', !!c.invoiceId));
+  wrap.appendChild(docCard('ctcust', 'مشتری', S.cust, true));
+  wrap.appendChild(docCard('ctevent', 'مراسم و محل', S.event, true));
+  wrap.appendChild(docCard('ctitems', 'خدمات و مبلغ', S.items, true));
+  wrap.appendChild(docCard('ctpay', 'برنامه پرداخت', S.pay, true));
+  if(S.extra.length) wrap.appendChild(docFold('ctextra', 'توضیحات و توافق\u200cهای تکمیلی', S.extra, 'اختیاری', !!((c.extraNote || '').trim())));
+  if(S.check.length){
+    let warn = false; try{ warn = ctFinanceCheck(c).w.length > 0; }catch(_){}
+    wrap.appendChild(docFold('ctcheck', 'کنترل مغایرت با فاکتور', S.check, warn ? 'مغایرت دارد' : 'بدون مغایرت', false));
+  }
+  if(S.sign.length) wrap.appendChild(docCard('ctsign', 'امضای دو طرف', S.sign, true));
+  if(S.note.length) wrap.appendChild(docFold('ctnote', 'یادداشت\u200cهای مشتری', S.note, 'داخلی', false));
+  const bar = document.createElement('div'); bar.id = 'ctDocBar'; bar.className = 'doc-bar';
+  bar.innerHTML = '<div class="doc-bar-sum" aria-live="polite"></div><div class="doc-bar-act"></div>';
+  save.forEach(x => { x.style.marginBottom = '0'; bar.querySelector('.doc-bar-act').appendChild(x); });
+  wrap.appendChild(bar);
+  document.querySelectorAll('#ctLines [data-ctline]').forEach(card => {
+    if(card.querySelector('.ct-line-sum')) return;
+    const d = document.createElement('div'); d.className = 'ct-line-total'; d.innerHTML = '<span>جمع ردیف</span><b class="ct-line-sum"></b>'; card.appendChild(d);
+  });
+  docWrapNum(root); docBindLive(root); ctDocRefresh();
+}
+
+/* ===== PRO LAYER 2 — هماهنگی خودکار مشتری/آدرس، آفیش پیش‌فرض، ثبت داخلی، ساخت خودکار اسناد ===== */
+
+/* ---- ۱. مشتری و آدرس: یک منبع واحد (پروندهٔ مشتری) ---- */
+function docSyncCustomer(d){
+  const name = String(d.name || '').trim(); if(!name) return d.customerId || '';
+  const phone = String(d.phone || '').trim(), addr = String(d.address || '').trim();
+  let c = (d.customerId && customers.find(x => x.id === d.customerId))
+       || customers.find(x => String(x.name || '').trim() === name)
+       || (phone && customers.find(x => String(x.phone || '').trim() === phone)) || null;
+  let changed = false;
+  if(!c){ c = { id: nid(), name, phone, address: addr }; customers = [...customers, c]; changed = true; }
+  else {
+    if(addr && c.address !== addr){ c.address = addr; changed = true; }
+    if(phone && !String(c.phone || '').trim()){ c.phone = phone; changed = true; }
+  }
+  if(changed) saveJSON(STORE_KEYS.customers, customers);
+  return c.id;
+}
+function ensureCustomerLinked(d){
+  return docSyncCustomer({ customerId: d.customerId, name: d.customerName, phone: d.customerPhone, address: d.customerAddress });
+}
+function docCustomerByName(n){ n = String(n || '').trim(); return n ? customers.find(x => String(x.name || '').trim() === n) : null; }
+
+/* ---- ۲. ثبت داخلی: چه کسی سند را ثبت کرده ---- */
+function docUserStamp(){
+  const u = (typeof atelierCurrentUser !== 'undefined' && atelierCurrentUser) || null;
+  return { id: (u && u.id) || '', name: (u && (u.displayName || u.name)) || 'مدیر', role: (u && u.role) || 'manager', at: new Date().toISOString() };
+}
+
+/* ---- ۳. نوع فعالیت هر ردیف از روی نامش (بدون تب‌های دستی) ---- */
+function docAutoActivity(inv){
+  (inv.lines || []).forEach(l => {
+    const n = String((typeof invLineName === 'function' ? invLineName(l) : '') || '');
+    if(!n) return;
+    let t = '';
+    if(/آلبوم|چاپ|قاب|فریم/.test(n)) t = 'album';
+    else if(/فیلم|کلیپ|ویدیو|ویدئو|تیزر|تصویربردار/.test(n)) t = 'video';
+    else if(/فرمالیته|ثبت\s?احوال|آتلیه\s?ای|پرسنلی/.test(n)) t = 'formality';
+    if(t && (!l.activityType || l.activityType === 'photo')) l.activityType = t;
+  });
+}
+
+/* ---- ۴. آفیش پیش‌فرض هوشمند ---- */
+const BK_ROLE_ALIASES = {
+  'عکاس': ['عکاس', 'فتوگراف'], 'تصویربردار': ['تصویربردار', 'فیلمبردار', 'فیلم‌بردار', 'ویدیو'],
+  'هلی‌شات‌کار': ['هلی', 'پهپاد', 'درون'], 'کرین‌کار': ['کرین', 'جیمی'], 'ادیتور': ['ادیتور', 'تدوین', 'رتوش']
+};
+function docNorm(s){ return String(s || '').replace(/[\u200c\s]/g, ''); }
+function docStaffHasRole(s, role){
+  const keys = (BK_ROLE_ALIASES[role] || [role]).map(docNorm);
+  return (s.roles || []).some(r => { const n = docNorm(r); return keys.some(k => n.includes(k) || k.includes(n)); });
+}
+function docMinStr(m){ m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function bkSmartFill(b, text){
+  const T = String(text || ''), need = [];
+  if(/عکاس|عکس|فوتو|آتلیه|عروس|عقد|نامزد|بله.?برون|تولد|بارداری|پرتره|عاشقانه/.test(T)) need.push('عکاس');
+  if(/فیلم|تصویر.?برد|ویدیو|ویدئو|کلیپ|تیزر|سینمایی/.test(T)) need.push('تصویربردار');
+  if(!need.length) need.push('عکاس');
+  if(/هلی|پهپاد|درون/.test(T)) need.push('هلی‌شات‌کار');
+  const crane = /کرین|جیمی|crane/i.test(T); if(crane) need.push('کرین‌کار');
+  if(/آلبوم|ادیت|رتوش|چاپ/.test(T)) need.push('ادیتور');
+  const startMin = bkToMin(b.start), call = isNaN(startMin) ? '' : docMinStr(startMin - 60);
+  const ready = equipment.filter(e => (e.status || 'ready') === 'ready');
+  const usedStaff = new Set(), usedGear = new Set(), missing = [];
+  b.crew = []; b.extraGear = b.extraGear || [];
+  const freeGear = e => !usedGear.has(e.id) && bkResourceConflicts(e.id, b, null).length === 0;
+  const takeGear = (pred, n) => { const out = []; ready.filter(e => pred(e) && freeGear(e)).slice(0, n || 1).forEach(e => { usedGear.add(e.id); out.push(e.id); }); return out; };
+  need.forEach(role => {
+    if(!staffRoles.includes(role)){ try{ staffRoles.push(role); saveJSON(STORE_KEYS.roles, staffRoles); }catch(_){} }
+    const cands = staff.filter(s => s.active !== false && docStaffHasRole(s, role));
+    const pick = cands.find(s => !usedStaff.has(s.id) && bkResourceConflicts(s.id, b, null).length === 0) || null;
+    if(pick) usedStaff.add(pick.id); else missing.push(role);
+    let gear = [];
+    if(role === 'عکاس' || role === 'تصویربردار'){
+      gear = [...takeGear(e => e.kind === 'camera'), ...takeGear(e => e.kind === 'lens'),
+              ...takeGear(e => /باتری|battery/i.test(e.name || ''), 2), ...takeGear(e => /کارت|card|مموری/i.test(e.name || ''))];
+      if(role === 'تصویربردار') gear.push(...takeGear(e => e.kind === 'audio'));
+    } else if(role === 'هلی‌شات‌کار') gear = takeGear(e => e.kind === 'drone');
+    b.crew.push({ id: ctUid(), staffId: pick ? pick.id : '', role, callTime: role === 'ادیتور' ? '' : call, gearIds: gear, note: '' });
+  });
+  if(crane){ const cg = takeGear(e => /کرین|crane|جیمی/i.test(e.name || '')); b.extraGear = [...new Set([...(b.extraGear || []), ...cg])]; }
+  bkRecomputeResources(b);
+  const msg = 'آفیش پیش‌فرض خودکار ساخته شد؛ اکیپ و تجهیزات را در صورت نیاز اصلاح کنید.' + (missing.length ? ' نفر مناسب پیدا نشد برای: ' + missing.join('، ') + '.' : '');
+  b.note = [b.note, msg].filter(Boolean).join('\n');
+  return b;
+}
+function docPlaceKind(t){ t = String(t || ''); return /استودیو|آتلیه/.test(t) ? 'studio' : (/سالن|تالار|هتل|رستوران/.test(t) ? 'hall' : (/باغ|پارک|فضای\s?باز|ساحل|جنگل/.test(t) ? 'outdoor' : 'client')); }
+function bkInvoiceText(inv){ return [inv.customerName, inv.note, ...(inv.lines || []).map(l => (typeof invLineName === 'function' ? invLineName(l) : ''))].join(' '); }
+function bkFromInvoice(inv){
+  const cu = customers.find(x => x.id === inv.customerId) || docCustomerByName(inv.customerName) || {}, sh = inv.shoot || {};
+  const addr = inv.customerAddress || cu.address || '';
+  const b = { ...blankBooking(), invoiceId: inv.id, customerName: inv.customerName || '', title: inv.customerName || '', customerAddress: addr,
+    date: sh.date || todayStr(), start: sh.start || '10:00', end: sh.end || '12:00', place: sh.place || docPlaceKind(sh.placeNote), placeNote: sh.placeNote || addr,
+    status: computeInvoiceTotals(inv).paid > 0 ? 'deposit' : 'tentative', note: 'از فاکتور #' + invNumStr(inv.number || '') };
+  bkNormalize(b); bkSmartFill(b, bkInvoiceText(inv)); if(inv.editorId) b.editorId = inv.editorId;
+  return b;
+}
+function contractToBooking(ct){
+  const cu = customers.find(x => x.id === ctCustomerId(ct)) || docCustomerByName(ct.customerName) || {};
+  const addr = ct.customerAddress || cu.address || '';
+  const b = { ...blankBooking(), title: ct.title || ct.customerName, invoiceId: ct.invoiceId || '', customerName: ct.customerName, customerAddress: addr,
+    date: ct.eventDate || todayStr(), start: ct.start || '10:00', end: ct.end || '12:00', place: docPlaceKind(ct.place), placeNote: ct.place || addr,
+    status: ct.status === 'signed' ? 'confirmed' : 'tentative', note: 'از قرارداد #' + invNumStr(ct.number || '') };
+  bkNormalize(b);
+  bkSmartFill(b, [ct.title, ct.extraNote, ct.place, ...(ct.lines || []).map(l => l.desc)].join(' '));
+  const inv = invoices.find(i => i.id === ct.invoiceId); if(inv && inv.editorId) b.editorId = inv.editorId;
+  bkDraft = b; editingBookingId = null; bkView = 'form'; bkReturnTab = 'contracts'; navBackStack.push('contracts'); tab = 'bookings'; render();
 }
 
 /* ===== تحویل و آرشیو در پرونده مشتری ===== */
@@ -11067,16 +11397,27 @@ render();
     }
     const relock = mode === 'relock';
     const bioCfg = Bio.config();
-    el.innerHTML = `<div class="lock-box"><img class="lock-logo" src="${logo}" alt="">
-      <div style="font-size:23px;font-weight:850;margin:4px 0 8px">ورود همکار</div><p class="note" style="margin:0 0 14px;line-height:1.8">با نام کاربری و رمز اختصاصی که مدیر برایت تعریف کرده وارد شو.</p><div id="lkStaffBox" style="margin-top:10px;text-align:right"><input id="lkStaffName" autocomplete="username" placeholder="نام کاربری همکار" style="width:100%;margin-bottom:8px"><input id="lkStaffPw" type="password" autocomplete="current-password" placeholder="رمز اختصاصی همکار" style="width:100%;margin-bottom:8px"><button id="lkStaffGo" class="btn btn-red" style="width:100%">ورود همکار</button></div><button id="lkStaffToggle" class="lock-link" type="button" style="margin-top:14px">ورود مدیر با رمز اصلی</button>
-      <div id="lkManagerBox" style="${relock ? '' : 'display:none;'}margin-top:12px"><div class="lock-wrap"><input id="lkPw" type="password" autocomplete="current-password" placeholder="رمز اصلی آتلیه را وارد کنید">${eye('lkPw')}</div><button id="lkGo" class="btn btn-red" style="width:100%;margin-top:8px">ورود مدیر</button></div>
-      ${bioCfg ? `<button id="lkBio" type="button" class="btn btn-outline" style="width:100%;margin-top:10px">ورود با Face ID / Touch ID</button>` : ''}
-      <div class="lock-err" id="lkErr"></div>
-      ${relock ? '' : `<button id="lkForgot" class="lock-link">رمز اصلی را فراموش کرده‌ام</button><div id="lkResetBox"></div>`}
+    el.innerHTML = `<div class="lock-box lk-v2"><img class="lock-logo" src="${logo}" alt="">
+      <div class="lk-title">ورود به حساب‌داری</div>
+      <section class="lk-sec lk-manager" id="lkManagerBox" aria-label="ورود مدیریت">
+        <div class="lk-sec-h">ورود مدیریت</div>
+        <div class="lock-wrap"><input id="lkPw" type="password" autocomplete="current-password" placeholder="رمز اصلی آتلیه">${eye('lkPw')}</div>
+        <button id="lkGo" class="btn btn-red lk-primary" style="width:100%;margin-top:8px">ورود مدیر</button>
+        ${bioCfg ? `<button id="lkBio" type="button" class="btn btn-outline" style="width:100%;margin-top:8px">ورود با Face ID / Touch ID</button>` : ''}
+        <div class="lock-err" id="lkErr" role="alert"></div>
+        ${relock ? '' : `<button id="lkForgot" class="lock-link" type="button">رمز اصلی را فراموش کرده‌ام</button><div id="lkResetBox"></div>`}
+      </section>
+      <section class="lk-sec lk-staff" id="lkStaffBox" aria-label="ورود همکاران">
+        <div class="lk-sec-h">ورود همکاران</div>
+        <input id="lkStaffName" autocomplete="username" placeholder="نام کاربری همکار">
+        <input id="lkStaffPw" type="password" autocomplete="current-password" placeholder="رمز اختصاصی همکار">
+        <button id="lkStaffGo" class="btn btn-outline" style="width:100%">ورود همکار</button>
+        <div class="lock-err" id="lkErrStaff" role="alert"></div>
+      </section>
       ${creditHTML()}</div>`;
     wireEyes(el);
-    const err = $('lkErr');
-    const tick = () => { const w = waitSec(); if(w > 0){ err.textContent = 'تلاش‌های اشتباه زیاد بود. ' + w + ' ثانیه صبر کن.'; setTimeout(tick, 1000); } else if(err.textContent.indexOf('صبر کن') > -1) err.textContent = ''; };
+    const err = $('lkErr'), errS = $('lkErrStaff') || err;
+    const tick = () => { const w = waitSec(); if(w > 0){ const m = 'تلاش‌های اشتباه زیاد بود. ' + w + ' ثانیه صبر کن.'; err.textContent = m; errS.textContent = m; setTimeout(tick, 1000); } else { if(err.textContent.indexOf('صبر کن') > -1) err.textContent = ''; if(errS.textContent.indexOf('صبر کن') > -1) errS.textContent = ''; } };
     tick();
     const finish = () => {
       clearFail();
@@ -11131,8 +11472,9 @@ render();
     // Biometric authentication is therefore started only by tapping the explicit button.
     $('lkPw').addEventListener('keydown', e => { if(e.key === 'Enter') go(); });
     $('lkStaffToggle') && $('lkStaffToggle').addEventListener('click',()=>{const box=$('lkManagerBox');if(!box)return;const opening=box.style.display==='none';box.style.display=opening?'block':'none';$('lkStaffToggle').textContent=opening?'بازگشت به ورود همکار':'ورود مدیر با رمز اصلی';if(opening&&$('lkPw'))$('lkPw').focus();else if($('lkStaffName'))$('lkStaffName').focus();});
-    const staffGo=async()=>{if(waitSec()>0){tick();return;}const n=$('lkStaffName').value.trim(),p=$('lkStaffPw').value,b=$('lkStaffGo');if(!n||!p){err.textContent='نام کاربری و رمز همکار را وارد کن';return;}b.disabled=true;b.textContent='در حال بررسی…';let uid=null;try{uid=await Vault.unlockStaff(n,p);}catch(e){}if(uid){try{clearSession();sessionStorage.setItem('studio_staff_auth_id',uid);sessionStorage.setItem('studio_auth_role','staff');}catch(e){}window.__staffSessionLogin=true;finish();}else{registerFail();err.textContent='نام کاربری یا رمز همکار نادرست است؛ اگر این حساب از نسخهٔ قبلی است، مدیر باید رمز آن را بازنشانی کند.';b.disabled=false;b.textContent='ورود همکار';}};
+    const staffGo=async()=>{if(waitSec()>0){tick();return;}const n=$('lkStaffName').value.trim(),p=$('lkStaffPw').value,b=$('lkStaffGo');if(!n||!p){errS.textContent='نام کاربری و رمز همکار را وارد کن';return;}b.disabled=true;b.textContent='در حال بررسی…';let uid=null;try{uid=await Vault.unlockStaff(n,p);}catch(e){}if(uid){try{clearSession();sessionStorage.setItem('studio_staff_auth_id',uid);sessionStorage.setItem('studio_auth_role','staff');}catch(e){}window.__staffSessionLogin=true;finish();}else{registerFail();errS.textContent='نام کاربری یا رمز همکار نادرست است؛ اگر این حساب از نسخهٔ قبلی است، مدیر باید رمز آن را بازنشانی کند.';b.disabled=false;b.textContent='ورود همکار';}};
     $('lkStaffGo') && $('lkStaffGo').addEventListener('click',staffGo);
+    try{ if(window.matchMedia && matchMedia('(pointer:fine)').matches && $('lkPw')) setTimeout(()=>$('lkPw') && $('lkPw').focus(),60); }catch(_){}
     $('lkStaffPw') && $('lkStaffPw').addEventListener('keydown',e=>{if(e.key==='Enter')staffGo();});
     $('lkForgot') && $('lkForgot').addEventListener('click', () => {
       const hasRec = Vault.hasRecovery();
@@ -11491,6 +11833,266 @@ html body #tabContent button:not(.btn):not(.pill):not(.btn-icon):not(.qe-key):no
 /* 6b) .small must really be small on phones (was rendering 16px in several cards) */
 html body #app .small{ font-size:12.5px; line-height:1.7; }
 html body #app .small[style*="font-weight:700"]{ font-size:13px; color:var(--c-ink,#000); }
+</style>
+<style id="pro-accounting-theme">
+/* ==========================================================================
+   PRO ACCOUNTING THEME — ظاهر حرفه‌ای حساب‌داری
+   پالت: آبی سرمه‌ای (کنش اصلی) + خاکستری سرد؛ قرمز فقط برای بدهی/خطا، سبز فقط برای تسویه.
+   این بلوک آخرین استایل فایل است و نمای شیشه‌ای/نئومورفیک قبلی را تخت و دقیق می‌کند.
+   ========================================================================== */
+:root{
+  --pro-bg:#F3F5F8; --pro-surface:#FFFFFF; --pro-line:#D8DEE6; --pro-line-strong:#B9C2CE;
+  --pro-ink:#16202D; --pro-muted:#586474; --pro-faint:#8A95A4;
+  --pro-primary:#1F3A5F; --pro-primary-hover:#172D4A; --pro-primary-soft:#E8EEF6;
+  --pro-ok:#1B7A45; --pro-ok-soft:#E6F4EC; --pro-due:#B3261E; --pro-due-soft:#FCECEA; --pro-warn:#9A5B00;
+  --pro-ring:0 0 0 3px rgba(31,58,95,.20);
+  --pro-r:6px; --pro-r-lg:8px;
+}
+html body{background:var(--pro-bg)!important;background-image:none!important;color:var(--pro-ink);}
+html body .wrap{padding-top:10px;}
+html body #tabContent{animation:none!important;}
+
+/* ---------- سطوح: کارت‌ها تخت و با خط نازک ---------- */
+html body .card,
+html body .box-gray{
+  background:var(--pro-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border:1px solid var(--pro-line)!important;outline:0!important;border-radius:var(--pro-r-lg)!important;
+  box-shadow:none!important;
+}
+html body .box-gray{background:#FAFBFC!important;}
+html body .card-title{font-weight:700;color:var(--pro-ink);}
+html body .card-sub,html body .small,html body .note{color:var(--pro-muted);}
+html body h2.sec{
+  font-size:12.5px;font-weight:700;color:var(--pro-muted);letter-spacing:0;
+  padding:0 0 6px;margin:18px 0 8px;border-bottom:1px solid var(--pro-line);
+}
+
+/* ---------- فیلدها ---------- */
+html body input:not([type=checkbox]):not([type=radio]),
+html body select,
+html body textarea{
+  background:#fff!important;border:1px solid var(--pro-line-strong)!important;border-radius:var(--pro-r)!important;
+  box-shadow:none!important;color:var(--pro-ink);min-height:44px;font-variant-numeric:tabular-nums;
+}
+html body input:not([type=checkbox]):not([type=radio]):focus,
+html body select:focus,
+html body textarea:focus{border-color:var(--pro-primary)!important;box-shadow:var(--pro-ring)!important;outline:0!important;}
+html body input::placeholder,html body textarea::placeholder{color:var(--pro-faint);}
+html body input[type=checkbox],html body input[type=radio]{accent-color:var(--pro-primary);}
+
+/* ---------- دکمه‌ها: یک کنش اصلی، بقیه ساده ---------- */
+html body .btn{border-radius:var(--pro-r)!important;font-weight:600;box-shadow:none!important;letter-spacing:0;}
+html body .btn-red,
+html body .btn.btn-red{background:var(--pro-primary)!important;border:1px solid var(--pro-primary)!important;color:#fff!important;}
+html body .btn-red:hover:not(:disabled){background:var(--pro-primary-hover)!important;}
+html body .btn-black{background:#2B3645!important;border:1px solid #2B3645!important;color:#fff!important;}
+html body .btn-outline{background:#fff!important;border:1px solid var(--pro-line-strong)!important;color:var(--pro-ink)!important;}
+html body .btn-outline:hover:not(:disabled){background:var(--pro-primary-soft)!important;border-color:var(--pro-primary)!important;}
+html body .btn:focus-visible,html body button:focus-visible,html body a:focus-visible{outline:2px solid var(--pro-primary)!important;outline-offset:2px;}
+html body .btn-icon{border-radius:var(--pro-r);}
+
+/* ---------- نوار بالا و پایین ---------- */
+html body .brand-header .brand-text{color:var(--pro-ink);font-weight:700;}
+html body #app > .bottom-tab-bar,html body .bottom-tab-bar{
+  background:#fff!important;border-top:1px solid var(--pro-line)!important;box-shadow:none!important;
+}
+html body .bottom-tab-bar .bottom-tab-item{color:var(--pro-muted);}
+html body .bottom-tab-bar .bottom-tab-item.active,
+html body .bottom-tab-bar .bottom-tab-item[aria-current="page"]{color:var(--pro-primary)!important;font-weight:700;}
+
+/* ---------- جمع‌بندی مالی: سفید با ارقام هم‌عرض (نه جعبهٔ تیره) ---------- */
+html body .results{
+  background:#fff!important;color:var(--pro-ink)!important;border:1px solid var(--pro-line)!important;border-radius:var(--pro-r-lg)!important;
+  box-shadow:none!important;padding:6px 14px!important;
+}
+html body .results .r-row{padding:9px 0;border-bottom:1px solid var(--pro-line);font-size:14px;}
+html body .results .r-row:last-of-type{border-bottom:0;}
+html body .results .r-row span:last-child,html body .r-row b{font-variant-numeric:tabular-nums;}
+html body .results .r-row.bold{font-size:15px;font-weight:700;}
+html body .results .r-row.accent{color:var(--pro-due)!important;font-size:16px;}
+html body .results hr.sep{border-top:1px solid var(--pro-line-strong);margin:2px 0;}
+
+/* ---------- صفحهٔ واحد فاکتور / قرارداد ---------- */
+.doc{display:flex;flex-direction:column;gap:12px;}
+.doc-card{background:var(--pro-surface);border:1px solid var(--pro-line);border-radius:var(--pro-r-lg);}
+.doc-card-h{padding:10px 14px;border-bottom:1px solid var(--pro-line);background:#F8F9FB;border-radius:var(--pro-r-lg) var(--pro-r-lg) 0 0;}
+.doc-card-h h3{margin:0;font-size:14px;font-weight:700;color:var(--pro-ink);}
+.doc-card-b{padding:12px 14px;}
+.doc-card-b > :last-child{margin-bottom:0!important;}
+.doc-card-b .box-gray{border:0!important;background:transparent!important;padding:0!important;margin:0 0 4px!important;}
+.doc-card-b h2.sec{margin-top:14px;}
+.doc-card-b .row-flex{gap:8px;}
+.doc-card-b .card{margin-bottom:8px;}
+
+.doc-fold,.doc-post{background:var(--pro-surface);border:1px solid var(--pro-line);border-radius:var(--pro-r-lg);}
+.doc-fold > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;min-height:48px;}
+.doc-fold > summary::-webkit-details-marker{display:none;}
+.doc-fold > summary::after{content:"‹";font-size:20px;color:var(--pro-muted);transition:transform .15s;}
+.doc-fold[open] > summary::after{transform:rotate(-90deg);}
+.doc-fold-t{font-size:14px;font-weight:700;flex:1;}
+.doc-fold-s{font-size:12px;color:var(--pro-muted);font-variant-numeric:tabular-nums;}
+.doc-fold-b{padding:2px 14px 14px;border-top:1px solid var(--pro-line);}
+.doc-fold-b .box-gray{margin-top:10px;}
+.doc-post{margin-top:18px;border-style:dashed;background:#FAFBFC;}
+.doc-post > summary .doc-fold-t{font-weight:600;color:var(--pro-muted);font-size:13px;}
+.doc-sub{margin-top:8px;border:1px dashed var(--pro-line-strong);border-radius:var(--pro-r);}
+.doc-sub > summary{cursor:pointer;padding:10px 12px;font-size:12.5px;color:var(--pro-primary);font-weight:600;min-height:40px;display:flex;align-items:center;}
+.doc-sub-b{padding:0 12px 12px;}
+
+/* ردیف‌های فاکتور: عنوان‌دار و خوانا */
+.li{border:1px solid var(--pro-line);border-radius:var(--pro-r-lg);padding:10px;margin-bottom:10px;background:#fff;}
+.li-top{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.li-top select{flex:1;min-width:0;}
+.li-name{width:100%;margin-bottom:8px;}
+.li-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;}
+.li-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.li-f > span{font-size:11.5px;color:var(--pro-muted);font-weight:600;}
+.li-f em{font-style:normal;font-weight:400;color:var(--pro-faint);}
+.li-f input{width:100%;}
+.li-ro{min-height:44px;display:flex;align-items:center;padding:0 10px;background:#F3F5F8;border:1px solid var(--pro-line);border-radius:var(--pro-r);font-variant-numeric:tabular-nums;color:var(--pro-ink);}
+.li-sum{grid-column:1 / -1;flex-direction:row;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed var(--pro-line);}
+.li-sum b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--pro-ink);}
+.li-cost{margin-top:8px;}
+.num-wrap{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.num-lab{font-size:11.5px;color:var(--pro-muted);font-weight:600;}
+.num-hint{display:block;min-height:15px;font-size:11.5px;color:var(--pro-primary);font-variant-numeric:tabular-nums;}
+.ct-line-total{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--pro-line);font-size:12px;color:var(--pro-muted);}
+.ct-line-total b{font-size:15px;color:var(--pro-ink);font-variant-numeric:tabular-nums;}
+
+/* نوار پایین ثابت: جمع‌ها + ثبت — همیشه در دسترس */
+.doc-bar{
+  position:sticky;bottom:0;z-index:60;background:#fff;border:1px solid var(--pro-line-strong);border-radius:var(--pro-r-lg);
+  box-shadow:0 -6px 18px rgba(22,32,45,.10);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;gap:10px;
+}
+.doc-bar-sum{display:flex;gap:6px;justify-content:space-between;}
+.doc-kv{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.doc-kv span{font-size:11px;color:var(--pro-muted);}
+.doc-kv b{font-size:14px;font-variant-numeric:tabular-nums;color:var(--pro-ink);white-space:nowrap;}
+.doc-kv.due b{color:var(--pro-due);} .doc-kv.ok b{color:var(--pro-ok);} .doc-kv.cr b{color:var(--pro-primary);}
+.doc-bar-act{display:flex;gap:8px;}
+.doc-bar-act .row-flex{display:flex;gap:8px;width:100%;margin:0!important;}
+.doc-bar-act .btn{min-height:46px;}
+.doc-bar-act #invSaveFinalBtn,.doc-bar-act #ctSave{flex:2;}
+.doc-bar-act #invSaveDraftBtn{flex:1;}
+
+/* حالت ویرایش: ناوبری پایین موبایل کنار می‌رود تا تمرکز روی سند باشد */
+@media (max-width:1099px){ body.doc-editing .bottom-tab-bar{display:none!important;} body.doc-editing .wrap{padding-bottom:24px!important;} }
+
+/* ---------- صفحهٔ ورود: مدیریت بالا، همکاران پایین ---------- */
+.lock-box.lk-v2{text-align:right;}
+.lock-box.lk-v2 .lock-logo{display:block;margin:0 auto 10px;}
+.lock-box.lk-v2 .lk-title{font-size:20px;font-weight:800;text-align:center;margin:0 0 16px;color:var(--pro-ink);}
+.lk-sec{border:1px solid var(--pro-line);border-radius:var(--pro-r-lg);padding:14px;background:#fff;}
+.lk-sec + .lk-sec{margin-top:12px;background:#F8F9FB;}
+.lk-sec-h{font-size:13px;font-weight:700;color:var(--pro-muted);margin-bottom:10px;}
+.lk-manager .lk-sec-h{color:var(--pro-primary);}
+.lk-sec input{width:100%;margin-bottom:8px;}
+.lk-sec .lock-wrap input{margin-bottom:0;}
+.lk-sec .lock-err{min-height:18px;margin-top:6px;font-size:12.5px;color:var(--pro-due);}
+.lk-sec .lock-link{margin-top:6px;}
+html body .lock-box .btn-red{background:var(--pro-primary)!important;border-color:var(--pro-primary)!important;color:#fff!important;}
+
+/* ===== اصلاحات دور دوم ===== */
+@media (max-width:1099px){ html body.doc-editing #app > .bottom-tab-bar, html body.doc-editing .bottom-tab-bar{display:none!important;} }
+html body .doc-card .mode-toggle{display:flex!important;flex-wrap:wrap;gap:6px;overflow:visible!important;}
+html body .doc-card .mode-toggle .btn{flex:1 1 auto;min-width:0;white-space:normal;}
+/* ورود */
+html body #lockScreen .lock-box .btn{border-radius:var(--pro-r)!important;min-height:46px;}
+html body #lockScreen .lock-box .btn-red{background:var(--pro-primary)!important;border:1px solid var(--pro-primary)!important;color:#fff!important;}
+html body #lockScreen .lock-box .btn-outline{background:#fff!important;border:1px solid var(--pro-line-strong)!important;color:var(--pro-ink)!important;}
+html body #lockScreen .lock-box input{border-radius:var(--pro-r)!important;background:#fff!important;border:1px solid var(--pro-line-strong)!important;}
+/* خانه و ناوبری: قرمز فقط برای هشدار؛ کنش‌ها سرمه‌ای */
+html body .bottom-tab-item.active,html body .bottom-tab-item.active svg{color:var(--pro-primary)!important;}
+html body .bottom-tab-item.active{border-top:2px solid var(--pro-primary);}
+html body .hm-big{background:#fff!important;border:1px solid var(--pro-line)!important;border-radius:var(--pro-r-lg)!important;box-shadow:none!important;}
+html body .hm-big svg{color:var(--pro-primary)!important;stroke:var(--pro-primary)!important;}
+html body .hm-big span{font-weight:700;color:var(--pro-ink);}
+html body .hm-date{color:var(--pro-ink);}
+html body .mobile-nav-bar > *{border-radius:var(--pro-r-lg)!important;box-shadow:none!important;border:1px solid var(--pro-line)!important;background:#fff!important;}
+html body .mobile-nav-bar *{box-shadow:none!important;}
+html body .mobile-nav-bar [class*="dot"],html body .mobile-nav-bar i{background:var(--pro-primary)!important;box-shadow:none!important;}
+html body .brand-header{background:#fff!important;border-bottom:1px solid var(--pro-line)!important;box-shadow:none!important;}
+
+/* برچسب شناور قدیمی داخل فیلدهای ردیف حذف می‌شود؛ عنوان بالای فیلد کافی است */
+.li .fl-wrap{flex:1 1 auto!important;display:block;position:static;}
+.li .fl-wrap > .fl{display:none!important;}
+.li-f .fl-wrap input{padding-top:0!important;padding-bottom:0!important;}
+.li-top .invline-remove{width:40px;min-width:40px;height:40px;border:1px solid var(--pro-line);background:#fff;color:var(--pro-due);font-size:20px;line-height:1;}
+html body .bottom-tab-item.active span{color:var(--pro-primary)!important;}
+html body .hm-big,html body .hm-date ~ *,html body .search-box,html body .global-search{border-radius:var(--pro-r-lg)!important;}
+html body #app .hm-big{border-radius:8px!important;}
+
+/* ردیف خدمات قرارداد */
+#ctLines [data-ctline] .row-flex{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;}
+#ctLines [data-ctline] .num-wrap{width:auto!important;flex:none!important;}
+#ctLines [data-ctline] .num-lab{white-space:normal;line-height:1.3;}
+#ctLines .fl-wrap{display:block!important;flex:none!important;}
+#ctLines .fl-wrap > .fl{display:none!important;}
+
+/* ===== دور سوم: یکدست‌سازی همهٔ صفحات ===== */
+html body #app .bottom-tab-bar .bottom-tab-item.active,
+html body #app .bottom-tab-bar .bottom-tab-item.active *{color:var(--pro-primary)!important;stroke:var(--pro-primary)!important;}
+html body .int-btn{background:#fff!important;border:1px solid var(--pro-line)!important;border-radius:var(--pro-r-lg)!important;box-shadow:none!important;}
+html body .int-btn svg,html body .int-btn svg *{stroke:var(--pro-primary)!important;}
+html body .int-btn:hover{border-color:var(--pro-primary)!important;background:var(--pro-primary-soft)!important;}
+html body .dashboard-section-heading h2.sec,html body .dashboard-customer-section h2.sec{border-right-color:var(--pro-primary)!important;}
+html body .card,html body .home-tasks,html body .home-task-add,html body .fin-hub-report,html body .management-report-section,html body .ct-step,html body .ct-sh{
+  box-shadow:none!important;border-radius:var(--pro-r-lg)!important;}
+html body .ct-sh,html body .ct-step{background:#fff!important;border:1px solid var(--pro-line)!important;}
+html body .brand-header .brand-text{font-weight:800;}
+/* دکمه‌های سطح‌دوم و تب‌های فیلتر: خاکستری خنثی */
+html body .btn-black{background:var(--pro-primary)!important;border-color:var(--pro-primary)!important;}
+html body .row-flex .btn-black{background:var(--pro-primary)!important;}
+/* هشدارها فقط با رنگ معنایی */
+html body .badge-activity{background:var(--pro-primary-soft)!important;color:var(--pro-primary)!important;border:1px solid var(--pro-line)!important;border-radius:4px!important;}
+/* جدول‌ها و لیست‌های مالی: ارقام هم‌عرض */
+html body table{border-collapse:collapse;font-variant-numeric:tabular-nums;}
+html body table th{background:#F3F5F8;color:var(--pro-muted);font-weight:700;border-bottom:1px solid var(--pro-line);}
+html body table td{border-bottom:1px solid var(--pro-line);}
+html body .dash-stat-num,html body .r-row b,html body .card-title b{font-variant-numeric:tabular-nums;}
+
+/* ===== صفحهٔ پروژه‌ها (فاکتورها / قراردادها / پروندهٔ مشتریان) ===== */
+html body .project-hub-tab{
+  background:#fff!important;border:1px solid var(--pro-line)!important;border-radius:var(--pro-r-lg)!important;box-shadow:none!important;color:var(--pro-ink)!important;
+}
+html body .project-hub-tab svg,html body .project-hub-tab svg *{stroke:var(--pro-muted)!important;color:var(--pro-muted)!important;}
+html body .project-hub-tab.active,html body .project-hub-tab[aria-pressed="true"],html body .project-hub-tab[aria-selected="true"],html body .project-hub-tab.is-active{
+  background:var(--pro-primary-soft)!important;border-color:var(--pro-primary)!important;color:var(--pro-primary)!important;font-weight:700;
+}
+html body .project-hub-tab.active svg,html body .project-hub-tab.active svg *,html body .project-hub-tab[aria-pressed="true"] svg *,html body .project-hub-tab.is-active svg *{stroke:var(--pro-primary)!important;color:var(--pro-primary)!important;}
+html body .project-hub-empty{border:1px dashed var(--pro-line-strong)!important;border-radius:var(--pro-r-lg)!important;background:#fff!important;}
+html body .project-hub-empty svg,html body .project-hub-empty svg *{stroke:var(--pro-faint)!important;}
+html body .empty{color:var(--pro-muted);}
+/* نشان وضعیت‌ها: معنایی و کم‌رنگ */
+html body .status,html body .badge,html body .pill,html body [class*="status-badge"]{border-radius:4px!important;font-weight:700;font-size:11.5px;box-shadow:none!important;border:1px solid transparent;}
+html body .status.final,html body .badge.final{background:var(--pro-primary-soft)!important;color:var(--pro-primary)!important;border-color:#C9D6E8!important;}
+html body .status.paid,html body .badge.paid{background:var(--pro-ok-soft)!important;color:var(--pro-ok)!important;border-color:#BFE0CD!important;}
+html body .status.draft,html body .badge.draft{background:#EEF0F3!important;color:var(--pro-muted)!important;border-color:var(--pro-line)!important;}
+html body .status.cancelled,html body .badge.cancelled{background:var(--pro-due-soft)!important;color:var(--pro-due)!important;border-color:#F2C6C2!important;}
+/* جمع‌های کارت لیست: قرمز فقط برای «مانده»، نه کل مبلغ */
+html body .r-row.bold.accent{color:var(--pro-ink)!important;}
+html body .r-row.bold.accent span:last-child{color:var(--pro-ink)!important;}
+html body .card [style*="var(--red)"]{color:var(--pro-due)!important;}
+html body .tag,html body .chip{border-radius:4px!important;background:#EEF2F7!important;color:var(--pro-primary)!important;border:1px solid var(--pro-line)!important;}
+
+/* دور چهارم پروژه‌ها: اولویت بالاتر */
+html body #app #tabContent .project-hub-tab.is-active,
+html body #app #tabContent .project-hub-tab[aria-pressed="true"]{
+  background:var(--pro-primary-soft)!important;border:1px solid var(--pro-primary)!important;color:var(--pro-primary)!important;box-shadow:none!important;
+}
+html body #app #tabContent .project-hub-tab.is-active *,
+html body #app #tabContent .project-hub-tab[aria-pressed="true"] *{color:var(--pro-primary)!important;stroke:var(--pro-primary)!important;background:transparent!important;}
+html body #app #tabContent .project-hub-tab:not(.is-active) .project-hub-tab-icon,
+html body #app #tabContent .project-hub-tab-icon{background:transparent!important;box-shadow:none!important;}
+html body #app #tabContent .project-hub-tab:not(.is-active) *{color:var(--pro-muted)!important;stroke:var(--pro-muted)!important;}
+html body #app #tabContent .inv-status{border-radius:4px!important;font-weight:700;font-size:11.5px;border:1px solid transparent;box-shadow:none!important;padding:3px 8px;}
+html body #app #tabContent .inv-status.final{background:var(--pro-primary-soft)!important;color:var(--pro-primary)!important;border-color:#C9D6E8!important;}
+html body #app #tabContent .inv-status.paid{background:var(--pro-ok-soft)!important;color:var(--pro-ok)!important;border-color:#BFE0CD!important;}
+html body #app #tabContent .inv-status.draft{background:#EEF0F3!important;color:var(--pro-muted)!important;border-color:var(--pro-line)!important;}
+html body #app #tabContent .inv-status.cancelled{background:var(--pro-due-soft)!important;color:var(--pro-due)!important;border-color:#F2C6C2!important;}
+html body #app #tabContent .r-row.bold.accent,html body #app #tabContent .r-row.bold.accent span{color:var(--pro-ink)!important;}
+
 </style>
 </body>
 </html>
